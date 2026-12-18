@@ -96,10 +96,19 @@ class Security(unittest.TestCase):
         self.assertIn("{ pem }", field)
         self.assertNotRegex(field, r"\br\.pem\b")
 
+    def test_the_ca_field_looks_like_the_other_rows(self):
+        field = re.search(r"^const mkCa = .*?^};", S.core, re.S | re.M).group(0)
+        self.assertIn("class: 'tag', text: t('set.isset')", field)
+        self.assertNotIn("class: 'live'", field)
+        # a product may centre its own hints; this one stays with its field
+        self.assertIn(".ca > .hint { text-align: start; }", CSS)
+
     def test_the_ca_certificate_follows_the_tls_switch_and_the_one_save(self):
         defs = re.search(r"^  mqtt: \[(.*?)^  \],", S.core, re.S | re.M).group(1)
-        self.assertRegex(defs, r"k: 'tls'(?s:.*?)\},\s*\{ k: 'ca', ty: 'ca'"
-                               r"[^\n]*show: \(g\) => g\('tls'\) \},\s*$")
+        # port, TLS (which moves the port), its certificate, then the login
+        self.assertRegex(defs, r"numDef\('port'[^\n]*\n\s*\{\s*k: 'tls'(?s:.*?)\},\s*"
+                               r"\{ k: 'ca', ty: 'ca'[^\n]*show: \(g\) => g\('tls'\) \},"
+                               r"\s*\{ k: 'user'")
         field = re.search(r"^const mkCa = .*?^};", S.core, re.S | re.M).group(0)
         self.assertIn("if (row.hidden) return undefined;", field)
         self.assertNotIn("primary", field)  # no Save of its own

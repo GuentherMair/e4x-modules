@@ -505,16 +505,16 @@ const DEFS = {
   mqtt: [
     { k: 'host', ty: 'text', ic: 'mqtt', l: 'set.mqtt.host', max: 64, chk: lenCheck(64) },
     numDef('port', 'plug', 'set.mqtt.port', 1, 65535, { whole: true }),
-    { k: 'user', ty: 'text', ic: 'user', l: 'set.mqtt.user', max: 64, chk: lenCheck(64) },
-    { k: 'password', ty: 'secret', ic: 'lock', l: 'set.mqtt.password', max: 64, chk: lenCheck(64) },
-    { k: 'base_topic', ty: 'text', ic: 'log', l: 'set.mqtt.base_topic', max: 64, chk: (s) => U.topicCheck(s, 64) },
-    { k: 'discovery', ty: 'bool', ic: 'search', l: 'set.mqtt.discovery' },
-    { k: 'discovery_prefix', ty: 'text', ic: 'log', l: 'set.mqtt.discovery_prefix', max: 32, chk: (s) => U.topicCheck(s, 32) },
     {
       k: 'tls', ty: 'bool', ic: 'lock', l: 'set.mqtt.tls',
       then: (g, put) => put('port', U.tlsPort(g('tls'), g('port'))),
     },
     { k: 'ca', ty: 'ca', ic: 'lock', l: 'set.mqtt.ca', also: ['pem'], show: (g) => g('tls') },
+    { k: 'user', ty: 'text', ic: 'user', l: 'set.mqtt.user', max: 64, chk: lenCheck(64) },
+    { k: 'password', ty: 'secret', ic: 'lock', l: 'set.mqtt.password', max: 64, chk: lenCheck(64) },
+    { k: 'base_topic', ty: 'text', ic: 'log', l: 'set.mqtt.base_topic', max: 64, chk: (s) => U.topicCheck(s, 64) },
+    { k: 'discovery', ty: 'bool', ic: 'search', l: 'set.mqtt.discovery' },
+    { k: 'discovery_prefix', ty: 'text', ic: 'log', l: 'set.mqtt.discovery_prefix', max: 32, chk: (s) => U.topicCheck(s, 32) },
   ],
 };
 
@@ -663,7 +663,8 @@ const mkNote = (d) => {
 // from the group and never given back, so Save sends it only when one was
 // entered or marked for removal.
 const mkCa = (d) => {
-  const st = h('span', { class: 'live' });
+  const none = h('small', { hidden: true });  // what applies with none stored
+  const isSet = h('span', { class: 'tag', text: t('set.isset'), hidden: true });
   const text = h('textarea', { rows: 4, 'aria-label': t(d.l), placeholder: '-----BEGIN CERTIFICATE-----', spellcheck: 'false', autocapitalize: 'off' });
   const file = h('input', { type: 'file', accept: '.pem,.crt,.cer', 'aria-label': t('mnt.pick'), class: 'sr' });
   const err = h('small', { class: 'ferr', role: 'alert' });
@@ -677,8 +678,9 @@ const mkCa = (d) => {
   const del = btn('trash', t('c.clear'), () => mark(!drop), 'ghost');
   del.hidden = true;
   const show = (r) => {
-    del.hidden = !r.set;
-    st.textContent = r.set ? t('set.isset') : t(r.public ? 'set.mqtt.ca_public' : 'set.mqtt.ca_none');
+    del.hidden = isSet.hidden = !r.set;
+    none.hidden = r.set;
+    none.textContent = t(r.public ? 'set.mqtt.ca_public' : 'set.mqtt.ca_none');
   };
   const send = async (pem) => {
     show(await api('PUT', '/api/config/mqtt/ca', { pem }));
@@ -694,11 +696,11 @@ const mkCa = (d) => {
     file.value = '';
   });
   api('GET', '/api/config/mqtt/ca').then(show, (e) => toast(errText(e), true));
-  const row = h('div', { class: 'fld', hidden: true }, h('span', { class: 'ft' }, ic(d.ic), h('span', { text: t(d.l) })), st,
+  const row = h('div', { class: 'fld ca', hidden: true }, h('span', { class: 'ft' }, ic(d.ic), h('span', { text: t(d.l) })), none,
     h('small', { class: 'hint', text: t('set.mqtt.ca_hint') }), text, err,
     h('div', { class: 'act' }, file,
       h('button', { type: 'button', class: 'btn', onclick: () => file.click() }, ic('upload'), h('span', { text: t('mnt.pick') })),
-      del));
+      isSet, del));
   return Object.assign(inert(), {
     d,
     row,
