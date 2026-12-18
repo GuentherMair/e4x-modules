@@ -5,7 +5,19 @@ login, REST, MQTT (optionally over TLS), OTA, logging, the core of the web UI,
 and the tools that build and check them. A firmware adds its own hardware, data
 model, topics and pages.
 
-Used by `e4m-hvac` (ESP32-S3), `e4z-mvhr` and `e4h-garage` (ESP32-C3).
+## Who uses it
+
+| Firmware | Chip | What it controls | Does not use |
+|---|---|---|---|
+| `e4m-hvac` | ESP32-S3 | Mitsubishi heat pump, over CN105 | - |
+| `e4z-mvhr` | ESP32-C3 | Zehnder ComfoSpot 50 fresh-air unit | `status_led` |
+| `e4h-garage` | ESP32-C3 | Hörmann ProMatic 3 garage door motor | - |
+
+A change here reaches each of them as soon as its pointer moves. So a change has
+to suit all three, and a new firmware is added to this table. Which commit each
+one uses: `git ls-tree HEAD e4x-modules` in the firmware.
+
+## What is in it
 
 | Component | What it does |
 |---|---|
