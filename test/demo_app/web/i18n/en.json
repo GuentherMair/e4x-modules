@@ -1,0 +1,9 @@
+{
+  "_meta": {
+    "name": "English",
+    "dir": "ltr"
+  },
+  "app.title": "Demo",
+  "demo.speed": "Speed",
+  "mnt.dbg.frames": "Frames"
+}

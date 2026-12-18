@@ -1,0 +1,15 @@
+# Changelog
+
+## Unreleased
+
+First version, from `e4z-mvhr` and `e4m-hvac`.
+
+- Components, web core, tools, fakes and tests that the firmwares share; product
+  contract instead of product names in the shared code.
+- MQTT over TLS with a stored CA certificate, in the web UI too. Not yet run
+  against a broker.
+- Settings group `net` is e4m-hvac's version 4 (12-hour clock). Group `mqtt` is
+  version 2 with `tls`; version 1 records of both firmwares are read.
+- `net`: policy `ButtonOnly` for the access point.
+- `ota`: the image check takes the chip id of the build.
+- `status_led`: the link state is called product link.
