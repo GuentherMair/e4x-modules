@@ -108,8 +108,9 @@ bool MqttCodec::deserialize(uint8_t version, const uint8_t* p, size_t n,
         r.str(v.discovery_prefix))) {
     return false;
   }
-  if (version >= 2 ? !r.boolean(v.tls)
-                   : !r.finished() && !r.u16(v.v1_tail)) {
+  // Version 1 of e4m-hvac ends in 2 more bytes (env_interval_s): ignored.
+  uint16_t ignored = 0;
+  if (version >= 2 ? !r.boolean(v.tls) : !r.finished() && !r.u16(ignored)) {
     return false;
   }
   if (!r.finished()) return false;

@@ -658,7 +658,7 @@ static void test_mqtt_tls_is_off_until_asked_for_and_survives_a_reload() {
 }
 
 // Version 1 as e4z-mvhr wrote it, and as e4m-hvac did with env_interval_s
-// behind it. Both keep every value; TLS starts off.
+// behind it, which is ignored. Both keep every mqtt value; TLS starts off.
 static std::vector<uint8_t> mqtt_v1() {
   return {1, 2, 'm', 'q', 0x5B, 0x07,  // host, port 1883
           1, 'u', 1, 'p', 1, 'b',      // user, password, base topic
@@ -680,7 +680,6 @@ static void test_mqtt_v1_records_of_both_projects_load() {
     TEST_ASSERT_EQUAL_STRING("ha", g.get().discovery_prefix.c_str());
     TEST_ASSERT_FALSE(g.get().discovery);
     TEST_ASSERT_FALSE(g.get().tls);
-    TEST_ASSERT_EQUAL_UINT16(body.size() == 18 ? 120 : 0, g.get().v1_tail);
     TEST_ASSERT_EQUAL_UINT(0, r.store.write_attempts());
   }
 }

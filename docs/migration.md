@@ -19,9 +19,9 @@ can be updated over the air.
 
 ## e4m-hvac
 
-- `mqtt.env_interval_s` is now `env.interval_s` (REST and web UI). A changed
-  value is taken over once the new image is confirmed; that writes the group
-  `env` as version 4, which 1.1.1 cannot read.
+- `mqtt.env_interval_s` is now `env.interval_s` (REST and web UI). The old
+  value is not taken over: after the update it is 30 s. Who had another value
+  sets it again under Setup > Sensor.
 - The heat pump and sensor code is unchanged except for include names.
 
 ## Where things went
@@ -46,8 +46,9 @@ can be updated over the air.
    ESP-IDF 5.5.3 instead of `pio run`. The first build may update
    `dependencies.lock`.
 3. On a device with the previous version: update over the web UI. Wi-Fi, MQTT,
-   password and the machine's settings must be unchanged; e4m-hvac: the sensor
-   interval too. Then roll back once with the crash test image.
+   password and the machine's settings must be unchanged; e4m-hvac: except the
+   sensor interval, which is 30 s. Then roll back once with the crash test
+   image.
 4. MQTT without TLS: the same topics and entities as before.
 5. MQTT with TLS: the right CA connects; another CA, a wrong host name and no CA
    must not connect and must say so in the log.

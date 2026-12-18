@@ -23,9 +23,6 @@ struct MqttSettings {
   bool discovery = true;
   FixedString<kPrefixMax> discovery_prefix;
   bool tls = false;  // encrypted, and the broker's certificate is checked
-  // Last 2 bytes of a version 1 record of e4m-hvac (env_interval_s), 0 = none.
-  // Kept until the group is saved again, so that a product can adopt it.
-  uint16_t v1_tail = 0;
 
   friend bool operator==(const MqttSettings& a, const MqttSettings& b) {
     return a.host == b.host && a.port == b.port && a.user == b.user &&
