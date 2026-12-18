@@ -505,15 +505,16 @@ const DEFS = {
   mqtt: [
     { k: 'host', ty: 'text', ic: 'mqtt', l: 'set.mqtt.host', max: 64, chk: lenCheck(64) },
     numDef('port', 'plug', 'set.mqtt.port', 1, 65535, { whole: true }),
-    {
-      k: 'tls', ty: 'bool', ic: 'lock', l: 'set.mqtt.tls',
-      then: (g, put) => put('port', U.tlsPort(g('tls'), g('port'))),
-    },
     { k: 'user', ty: 'text', ic: 'user', l: 'set.mqtt.user', max: 64, chk: lenCheck(64) },
     { k: 'password', ty: 'secret', ic: 'lock', l: 'set.mqtt.password', max: 64, chk: lenCheck(64) },
     { k: 'base_topic', ty: 'text', ic: 'log', l: 'set.mqtt.base_topic', max: 64, chk: (s) => U.topicCheck(s, 64) },
     { k: 'discovery', ty: 'bool', ic: 'search', l: 'set.mqtt.discovery' },
     { k: 'discovery_prefix', ty: 'text', ic: 'log', l: 'set.mqtt.discovery_prefix', max: 32, chk: (s) => U.topicCheck(s, 32) },
+    {
+      k: 'tls', ty: 'bool', ic: 'lock', l: 'set.mqtt.tls',
+      then: (g, put) => put('port', U.tlsPort(g('tls'), g('port'))),
+    },
+    { k: 'ca', ty: 'ca', ic: 'lock', l: 'set.mqtt.ca', also: ['pem'], show: (g) => g('tls') },
   ],
 };
 
@@ -658,6 +659,61 @@ const mkNote = (d) => {
   });
 };
 
+// The CA certificate that the broker's is checked against. It is stored apart
+// from the group and never given back, so Save sends it only when one was
+// entered or marked for removal.
+const mkCa = (d) => {
+  const st = h('span', { class: 'live' });
+  const text = h('textarea', { rows: 4, 'aria-label': t(d.l), placeholder: '-----BEGIN CERTIFICATE-----', spellcheck: 'false', autocapitalize: 'off' });
+  const file = h('input', { type: 'file', accept: '.pem,.crt,.cer', 'aria-label': t('mnt.pick'), class: 'sr' });
+  const err = h('small', { class: 'ferr', role: 'alert' });
+  let drop = false;
+  const mark = (on) => {
+    drop = on;
+    del.setAttribute('aria-pressed', String(on));
+    text.disabled = on;
+    if (on) text.value = '';
+  };
+  const del = btn('trash', t('c.clear'), () => mark(!drop), 'ghost');
+  del.hidden = true;
+  const show = (r) => {
+    del.hidden = !r.set;
+    st.textContent = r.set ? t('set.isset') : t(r.public ? 'set.mqtt.ca_public' : 'set.mqtt.ca_none');
+  };
+  const send = async (pem) => {
+    show(await api('PUT', '/api/config/mqtt/ca', { pem }));
+    mark(false);
+    text.value = '';
+  };
+  file.addEventListener('change', async () => {
+    const f = file.files[0];
+    if (f && f.size <= 16384) {
+      mark(false);
+      text.value = await f.text();
+    } else if (f) err.textContent = errT('length');
+    file.value = '';
+  });
+  api('GET', '/api/config/mqtt/ca').then(show, (e) => toast(errText(e), true));
+  const row = h('div', { class: 'fld', hidden: true }, h('span', { class: 'ft' }, ic(d.ic), h('span', { text: t(d.l) })), st,
+    h('small', { class: 'hint', text: t('set.mqtt.ca_hint') }), text, err,
+    h('div', { class: 'act' }, file,
+      h('button', { type: 'button', class: 'btn', onclick: () => file.click() }, ic('upload'), h('span', { text: t('mnt.pick') })),
+      del));
+  return Object.assign(inert(), {
+    d,
+    row,
+    err: (code) => { err.textContent = code ? errT(code) : ''; },
+    patch: () => {
+      if (row.hidden) return undefined;  // TLS is off: nothing unseen is saved
+      if (drop) return { send: () => send('') };
+      const pem = text.value.trim();
+      if (!pem) return undefined;
+      const c = U.pemCheck(pem);
+      return c ? { code: c } : { send: () => send(pem + '\n') };
+    },
+  });
+};
+
 const mkTab = (d, i) => {
   const id = 'tab-' + d.ic;
   const button = h('button', {
@@ -702,7 +758,8 @@ const cfgForm = (group, defs, cross) => {
       tabs.push(mkTab(d, tabs.length));
       continue;
     }
-    const f = d.ty === 'live' ? mkLive(d) : d.ty === 'note' ? mkNote(d) : mkField(d);
+    const make = { live: mkLive, note: mkNote, ca: mkCa }[d.ty] || mkField;
+    const f = make(d);
     // `dim` greys a field out while it does not apply; it stays editable.
     if (d.dim) f.paint = () => f.row.classList.toggle('dim', !!(S.st && d.dim(S.st)));
     fields.push(f);
@@ -747,6 +804,7 @@ const cfgForm = (group, defs, cross) => {
     ev.preventDefault();
     if (!vals || save.disabled) return;
     const patch = {};
+    const first = [];  // requests of a field's own, sent ahead of the group's
     let bad = false;
     shown = false;
     tabs.forEach((x) => x.button.removeAttribute('data-bad'));
@@ -754,16 +812,18 @@ const cfgForm = (group, defs, cross) => {
       x.err('');
       const r = x.patch(vals);
       if (!r) continue;
-      if (r.code) { fail(x, r.code); bad = true; } else Object.assign(patch, r.p);
+      if (r.code) { fail(x, r.code); bad = true; } else if (r.send) first.push(r.send);
+      else Object.assign(patch, r.p);
     }
     const cr = !bad && cross ? cross(fields, patch) : null;
     if (cr) { fail(fields.find((x) => x.d.k === cr[0]), cr[1]); return; }
     if (bad) return;
-    if (!Object.keys(patch).length) { toast(t('c.nochange')); return; }
+    const changed = Object.keys(patch).length > 0;
+    if (!changed && !first.length) { toast(t('c.nochange')); return; }
     save.disabled = true;
     try {
-      const v = await api('PUT', '/api/config/' + group, patch);
-      fill(v);
+      for (const send of first) await send();
+      if (changed) fill(await api('PUT', '/api/config/' + group, patch));
       toast(t('c.saved'));
       if (group === 'net' || PRODUCT.refresh.includes(group)) refreshState();
     } catch (e) {
@@ -784,56 +844,7 @@ const simple = (group, key, defs, cross) => (main) => {
   return { upd: form.paint };
 };
 
-// The CA certificate that the broker's is checked against. The device never
-// gives the text back, only whether it has one.
-const caCard = () => {
-  const st = h('span', { class: 'live' });
-  const text = h('textarea', { rows: 4, 'aria-label': t('set.mqtt.ca'), placeholder: '-----BEGIN CERTIFICATE-----', spellcheck: 'false', autocapitalize: 'off' });
-  const file = h('input', { type: 'file', accept: '.pem,.crt,.cer', 'aria-label': t('mnt.pick'), class: 'sr' });
-  const err = h('small', { class: 'ferr', role: 'alert' });
-  const save = h('button', { type: 'button', class: 'btn primary', 'aria-label': t('c.save'), title: t('c.save') }, ic('check'));
-  const del = btn('trash', t('c.clear'), () => put(''), 'ghost');
-  const show = (d) => {
-    del.hidden = !d.set;
-    st.textContent = d.set ? t('set.isset') : t(d.public ? 'set.mqtt.ca_public' : 'set.mqtt.ca_none');
-  };
-  const put = async (pem) => {
-    err.textContent = '';
-    save.disabled = del.disabled = true;
-    try {
-      show(await api('PUT', '/api/config/mqtt/ca', { pem }));
-      text.value = '';
-      toast(t('c.saved'));
-    } catch (e) {
-      err.textContent = e.field ? errT(e.code) : errText(e);
-    } finally {
-      save.disabled = del.disabled = false;
-    }
-  };
-  save.addEventListener('click', () => {
-    const c = U.pemCheck(text.value);
-    if (c) err.textContent = errT(c); else put(text.value.trim() + '\n');
-  });
-  file.addEventListener('change', async () => {
-    const f = file.files[0];
-    if (f && f.size <= 16384) text.value = await f.text();
-    else if (f) err.textContent = errT('length');
-    file.value = '';
-  });
-  api('GET', '/api/config/mqtt/ca').then(show, (e) => toast(errText(e), true));
-  return h('section', { class: 'card form' },
-    h('div', { class: 'fld' }, h('span', { class: 'ft' }, ic('lock'), h('span', { text: t('set.mqtt.ca') })), st,
-      h('small', { class: 'hint', text: t('set.mqtt.ca_hint') }), text, err),
-    h('div', { class: 'act' }, file,
-      h('button', { type: 'button', class: 'btn', onclick: () => file.click() }, ic('upload'), h('span', { text: t('mnt.pick') })),
-      del, save));
-};
-
-VIEWS.mqtt = (main) => {
-  const r = simple('mqtt', 'nav.mqtt', DEFS.mqtt)(main);
-  main.append(caCard());
-  return r;
-};
+VIEWS.mqtt = simple('mqtt', 'nav.mqtt', DEFS.mqtt);
 
 // ---- Wi-Fi scan list (setup mode) ---------------------------------------
 

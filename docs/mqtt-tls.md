@@ -6,8 +6,11 @@ not connect and never falls back to plain MQTT.
 
 ## Switch it on
 
-Setup > MQTT: the switch TLS, and the CA certificate in the card below. Over
-REST:
+Setup > MQTT: switch on "Encryption (TLS)", then paste or load the CA
+certificate into the field that appears below it. Save stores both; the trash
+button marks a stored certificate for removal with the next Save.
+
+Over REST:
 
 1. Store the CA certificate that signed the broker's certificate (for a
    self-signed broker: that certificate itself):

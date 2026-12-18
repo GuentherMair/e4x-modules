@@ -92,9 +92,19 @@ class Security(unittest.TestCase):
         self.assertIn("viewport", HTML)
 
     def test_the_ca_certificate_is_write_only(self):
-        card = re.search(r"^const caCard = .*?^};", S.core, re.S | re.M).group(0)
-        self.assertIn("{ pem }", card)
-        self.assertNotRegex(card, r"\bd\.pem\b")
+        field = re.search(r"^const mkCa = .*?^};", S.core, re.S | re.M).group(0)
+        self.assertIn("{ pem }", field)
+        self.assertNotRegex(field, r"\br\.pem\b")
+
+    def test_the_ca_certificate_follows_the_tls_switch_and_the_one_save(self):
+        defs = re.search(r"^  mqtt: \[(.*?)^  \],", S.core, re.S | re.M).group(1)
+        self.assertRegex(defs, r"k: 'tls'(?s:.*?)\},\s*\{ k: 'ca', ty: 'ca'"
+                               r"[^\n]*show: \(g\) => g\('tls'\) \},\s*$")
+        field = re.search(r"^const mkCa = .*?^};", S.core, re.S | re.M).group(0)
+        self.assertIn("if (row.hidden) return undefined;", field)
+        self.assertNotIn("primary", field)  # no Save of its own
+        self.assertRegex(S.core, r"for \(const send of first\) await send\(\);"
+                                 r"\s*if \(changed\) fill\(await api\('PUT'")
 
 
 class StateDrivenUi(unittest.TestCase):
