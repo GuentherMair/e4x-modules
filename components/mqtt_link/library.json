@@ -1,6 +1,6 @@
 {
   "name": "e4m_mqtt_link",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "frameworks": "*",
   "platforms": "*",
   "build": {
