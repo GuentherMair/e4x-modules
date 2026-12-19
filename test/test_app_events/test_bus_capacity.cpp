@@ -21,14 +21,14 @@ struct Case {
 
 }  // namespace
 
-// The worst boot (pending-verify image) subscribes 25 times; the capacity
+// The worst boot (pending-verify image) subscribes 28 times; the capacity
 // must keep the margin the CI guard in tools/check.sh enforces.
 void test_capacity_constants_keep_their_margin() {
   static_assert(e4m::bus::kSubscriberCapacity >= 32);
   static_assert(e4m::bus::kMinSubscriberHeadroom >= 4);
   static_assert(e4m::rtos::kQueueAppEvents >= 16);
   static_assert(e4m::bus::kCriticalWaitMs >= 100);
-  TEST_ASSERT_TRUE(25 + e4m::bus::kMinSubscriberHeadroom <=
+  TEST_ASSERT_TRUE(28 + e4m::bus::kMinSubscriberHeadroom <=
                    e4m::bus::kSubscriberCapacity);
 }
 
@@ -53,7 +53,7 @@ void test_queue_and_stack_follow_the_sizing_rules() {
 void test_headroom_table() {
   const Case cases[] = {
       {"empty", 0, 32, Headroom::Ok},
-      {"worst boot today", 25, 32, Headroom::Ok},
+      {"worst boot today", 28, 40, Headroom::Ok},
       {"exactly the minimum headroom", 28, 32, Headroom::Ok},
       {"one below the minimum", 29, 32, Headroom::Low},
       {"one free", 31, 32, Headroom::Low},

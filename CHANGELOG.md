@@ -16,3 +16,5 @@ First version, from `e4z-mvhr` and `e4m-hvac`.
   drives a plain RGB LED with common anode: `CONFIG_E4M_STATUS_LED_RGB=y` and
   `product::kLedRgbPins`. It then uses LEDC timer 1 and channels 1 to 3.
   Firmwares with a WS2812 change nothing.
+- `app_events`: 40 event subscriber slots instead of 32, so the check allows 36
+  `bus::subscribe` calls.
