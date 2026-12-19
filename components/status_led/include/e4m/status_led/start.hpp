@@ -10,9 +10,9 @@ struct Deps {
   bool mqtt_expected = false;  // an MQTT host is configured
 };
 
-// Drives the WS2812 at product::kLedPin (RMT). Derives states from bus events;
-// see the mapping at the top of src/status_led_idf.cpp. Subscribe before
-// the events of interest are posted, so start it early. Idempotent.
+// Drives the LED at product::kLedPin (WS2812) or product::kLedRgbPins (plain
+// RGB LED), see Kconfig. States come from bus events (src/status_led_idf.cpp),
+// so start it before the first of them. Idempotent.
 bool start(const Deps& deps);
 
 // Thread-safe. The LED setting changed. Safety states (OTA, reset armed)

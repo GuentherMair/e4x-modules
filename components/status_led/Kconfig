@@ -1,0 +1,16 @@
+menu "e4m status LED"
+
+    choice E4M_STATUS_LED
+        prompt "Type of the status LED"
+        default E4M_STATUS_LED_WS2812
+
+        config E4M_STATUS_LED_WS2812
+            bool "WS2812 at product::kLedPin"
+
+        config E4M_STATUS_LED_RGB
+            bool "RGB LED, common anode, at product::kLedRgbPins"
+            help
+                One resistor and one PWM channel per colour, low = on.
+    endchoice
+
+endmenu

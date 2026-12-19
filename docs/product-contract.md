@@ -24,6 +24,7 @@ name is a compile error, never a silent default.
 | `kManufacturer`, `kModel` | Home Assistant device page | free |
 | `kTraceName` | name of the debug stream in `PUT /api/debug` | REST contract |
 | `kButtonPin`, `kLedPin` | GPIO, `-1` = not fitted | per board |
+| `kLedRgbPins` | GPIOs of red, green, blue; replaces `kLedPin` with `CONFIG_E4M_STATUS_LED_RGB` | per board |
 | `kApFallback` | `WhenOffline` or `ButtonOnly` | free |
 
 `ButtonOnly`: once an admin password is set, the access point opens only after

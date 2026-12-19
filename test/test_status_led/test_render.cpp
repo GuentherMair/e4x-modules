@@ -303,6 +303,14 @@ void test_brightness_cap_holds_for_all_states_and_times() {
   TEST_ASSERT_EQUAL_UINT8(kCapChannel, peak);
 }
 
+void test_plain_led_uses_the_whole_pwm_range() {
+  TEST_ASSERT_EQUAL_UINT8(0, tbl::plain_led_duty(0));
+  TEST_ASSERT_EQUAL_UINT8(5, tbl::plain_led_duty(1));
+  TEST_ASSERT_EQUAL_UINT8(60, tbl::plain_led_duty(12));
+  TEST_ASSERT_EQUAL_UINT8(255, tbl::plain_led_duty(kCapChannel));
+  TEST_ASSERT_EQUAL_UINT8(255, tbl::plain_led_duty(255));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_state_set_bits_and_masking);
@@ -318,5 +326,6 @@ int main() {
   RUN_TEST(test_led_helper_restarts_all_up_timer);
   RUN_TEST(test_disabled_shows_only_ota_and_reset);
   RUN_TEST(test_brightness_cap_holds_for_all_states_and_times);
+  RUN_TEST(test_plain_led_uses_the_whole_pwm_range);
   return UNITY_END();
 }

@@ -1,15 +1,13 @@
 #include "e4m/status_led/start.hpp"
 
 #include "e4m/bus.hpp"
-#include "e4m/product.hpp"
 #include "e4m/status_led/derive.hpp"
 #include "e4m/status_led/render.hpp"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
-#include "led_strip.h"
-#include "led_strip_rmt.h"
+#include "pixel.hpp"
 
 // States derived from bus events (rules: core/derive.cpp); the bits from
 // set_states() are OR-ed in:
@@ -28,29 +26,21 @@ namespace {
 
 const char* const kTag = "status_led";
 
-constexpr uint32_t kRmtResolutionHz = 10 * 1000 * 1000;
 constexpr int64_t kMinWaitUs = 1000;
 
-// g_mutex covers g_in, g_enabled, the strip, g_led and the timer arming, so
+// g_mutex covers g_in, g_enabled, the pixel, g_led and the timer arming, so
 // a change can never be overwritten by a render that started before it.
 Inputs g_in;
 bool g_enabled = true;
 StaticSemaphore_t g_mutex_storage;
 SemaphoreHandle_t g_mutex = nullptr;
 esp_timer_handle_t g_timer = nullptr;
-led_strip_handle_t g_strip = nullptr;
 Led g_led;
 Frame g_shown;
 bool g_started = false;
 
 void show(Frame frame) {
-  esp_err_t err = ESP_OK;
-  if (frame.r == 0 && frame.g == 0 && frame.b == 0) {
-    err = led_strip_clear(g_strip);
-  } else {
-    err = led_strip_set_pixel(g_strip, 0, frame.r, frame.g, frame.b);
-    if (err == ESP_OK) err = led_strip_refresh(g_strip);
-  }
+  const esp_err_t err = pixel_show(frame);
   if (err != ESP_OK) {
     ESP_LOGW(kTag, "pixel update failed: %s", esp_err_to_name(err));
   }
@@ -149,23 +139,12 @@ void on_ui(void*, int32_t id, const void*, size_t) {
   update_inputs([](Inputs& in) { in.reset_armed = true; });
 }
 
-bool open_strip() {
-  led_strip_config_t strip = {};
-  strip.strip_gpio_num = product::kLedPin;
-  strip.max_leds = 1;
-  strip.led_model = LED_MODEL_WS2812;
-  strip.color_component_format = LED_STRIP_COLOR_COMPONENT_FMT_GRB;
-
-  led_strip_rmt_config_t rmt = {};
-  rmt.clk_src = RMT_CLK_SRC_DEFAULT;
-  rmt.resolution_hz = kRmtResolutionHz;
-
-  const esp_err_t err = led_strip_new_rmt_device(&strip, &rmt, &g_strip);
+bool open_pixel() {
+  const esp_err_t err = pixel_open();
   if (err != ESP_OK) {
-    ESP_LOGE(kTag, "led_strip init failed: %s", esp_err_to_name(err));
-    return false;
+    ESP_LOGE(kTag, "LED init failed: %s", esp_err_to_name(err));
   }
-  return true;
+  return err == ESP_OK;
 }
 
 }  // namespace
@@ -182,7 +161,7 @@ bool start(const Deps& deps) {
   args.callback = &render_now;
   args.name = "status_led";
   args.skip_unhandled_events = true;
-  if (!open_strip() || esp_timer_create(&args, &g_timer) != ESP_OK ||
+  if (!open_pixel() || esp_timer_create(&args, &g_timer) != ESP_OK ||
       !bus::init() || !bus::subscribe(bus::Base::Sys, &on_sys, nullptr) ||
       !bus::subscribe(bus::Base::Net, &on_net, nullptr) ||
       !bus::subscribe(bus::Base::Mqtt, &on_mqtt, nullptr) ||
