@@ -11,7 +11,7 @@ model, topics and pages.
 |---|---|---|---|
 | `e4m-hvac` | ESP32-S3 | Mitsubishi heat pump, over CN105 | - |
 | `e4z-mvhr` | ESP32-C3 | Zehnder ComfoSpot 50 fresh-air unit | `status_led` |
-| `e4h-garage` | ESP32-C3 | Hörmann ProMatic 3 garage door motor | - |
+| `e4h-promatic3` | ESP32-C3 | Hörmann ProMatic 3 garage door motor | - |
 
 A change here reaches each of them as soon as its pointer moves. So a change has
 to suit all three, and a new firmware is added to this table. Which commit each

@@ -2,7 +2,7 @@
 
 ## These modules are shared
 
-- Three firmwares use them: `e4m-hvac` (ESP32-S3), `e4z-mvhr` and `e4h-garage`
+- Three firmwares use them: `e4m-hvac` (ESP32-S3), `e4z-mvhr` and `e4h-promatic3`
   (both ESP32-C3). The table in `README.md` is the list to keep up to date.
 - Before changing a component, a page or a tool here, look at how each of the
   three uses it. Nothing that belongs to one product goes in here.

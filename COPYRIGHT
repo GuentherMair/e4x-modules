@@ -1,5 +1,5 @@
 e4x-modules - shared ESP-IDF components of the e4m-hvac, e4z-mvhr and
-e4h-garage firmwares.
+e4h-promatic3 firmwares.
 Copyright (c) 2024-2026 Günther Mair.  All rights reserved.
 
 Taken from e4m-hvac and e4z-mvhr (Copyright (c) 2024-2026 Günther Mair).
